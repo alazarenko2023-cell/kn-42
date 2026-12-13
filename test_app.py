@@ -1,69 +1,35 @@
 
-import pytest
-from app import Figure
+def init_db(database=None):
+    database = database or DATABASE
+    connection = sqlite3.connect(database)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL
+        )
+    """)
+    connection.commit()
+    connection.close()
 
 
-
-def test_square_type():
-    figure = Figure("квадрат", 10)
-    assert figure.get_figure_type() == "квадрат"
-
-
-
-def test_square_length():
-    figure = Figure("квадрат", 10)
-    assert figure.get_figure_length() == 10
-
+def get_tasks(database=None):
+    database = database or DATABASE
+    connection = sqlite3.connect(database)
+    connection.row_factory = sqlite3.Row
+    rows = connection.execute(
+        "SELECT id, title FROM tasks ORDER BY id"
+    ).fetchall()
+    connection.close()
+    return [dict(row) for row in rows]
 
 
-def test_square_angles():
-    figure = Figure("квадрат", 10)
-    assert figure.get_angles() == [90, 90, 90, 90]
+def export_tasks(tasks, json_file=None):
+    json_file = json_file or JSON_FILE
+    with open(json_file, "w", encoding="utf-8") as file:
+        json.dump(tasks, file, ensure_ascii=False, indent=4)
 
 
-
-def test_rectangle_angles():
-    figure = Figure("прямокутник", 10)
-    assert figure.get_angles() == [90, 90, 90, 90]
-
-
-
-def test_triangle_angles():
-    figure = Figure("трикутник", 10)
-    assert figure.get_angles() == [60, 60, 60]
-
-
-
-def test_invalid_type():
-    with pytest.raises(ValueError):
-        Figure("коло", 10)
-
-
-
-def test_zero_length():
-    with pytest.raises(ValueError):
-        Figure("квадрат", 0)
-
-
-
-def test_negative_length():
-    with pytest.raises(ValueError):
-        Figure("квадрат", -5)
-
-
-
-@pytest.mark.parametrize("figure_type", Figure.FIGURES)
-def test_allowed_figures(figure_type):
-    figure = Figure(figure_type, 10)
-    assert figure.type == figure_type
-
-
-
-@pytest.fixture
-def square():
-    return Figure("квадрат", 10)
-
-
-def test_square_fixture(square):
-    assert square.length == 10
-    assert square.type == "квадрат"
+def load_tasks(json_file=None):
+    json_file = json_file or JSON_FILE
+    with open(json_file, "r", encoding="utf-8") as file:
+        return json.load(file)
